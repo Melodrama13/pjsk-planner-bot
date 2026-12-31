@@ -3,6 +3,7 @@ import WebSocket from 'ws';
 import { readFile, unlink } from 'node:fs/promises';
 import { createGroupSync } from './group-sync.js';
 import { isKnownCommandNamespace } from './commands.js';
+import { categoryHelp, getCommandHelp } from './command-help.js';
 import { closePlannerRenderer, CommandParameterError, getRendererStatus, hasPanelCommand, isDynamicPanelCommand, renderPanelCommand, warmPlannerRenderer } from './renderer.js';
 
 const wsUrl = process.env.ONEBOT_WS_URL ?? 'ws://127.0.0.1:3001';
@@ -84,7 +85,7 @@ const sendMessage = (event, message) => event.message_type === 'private'
   : sendGroupMessage(event.group_id, message);
 
 const helpSections = [
-  'PJSK Bot 基础\n/状态：查看连接、单面板模式与缓存状态\n/help：查看本帮助\n/预热：部署者白名单重试预热\n/阶梯、/记录、/双人、/特殊、/配队、/歌曲、/活动：查看分类帮助',
+  'PJSK Bot 基础\n/状态：查看连接、单面板模式与缓存状态\n/help：查看本帮助\n/预热：部署者白名单重试预热\n/阶梯、/记录、/双人、/特殊、/配队、/歌曲、/活动：查看分类帮助\n任意指令后加 help 可查看该项完整参数，如 /节日 help、/花色技能 help',
   '卡牌统计示例\n/四星数\n/限定数 WL3 歌限\n/节日 半周年 团体 仅最新\n/节日 角色 仅最新\n/各团同池 LN\n/日挑 ick\n/支援 LN 总集篇\n/花色技能 ick（默认卡面矩阵；加 花色/技能/仅最新，加 文字 切文字表）\n/角色矩阵\n/虚拟歌手矩阵\n/烤森娃娃\n复选框参数顺序不限；花色技能、团分、节日与原有卡面模块默认开启卡面。',
   '年份统计\n/年份：全部年份，默认文字、四星、常驻+限定\n/年份 2025 卡面 日期\n/年份 第6年 三星 二星\n/年份 2025 文字 限定 新年当年\n可用：运营年、四星/三星/二星、常驻/限定、团统计VS、角色名。第N年自动按运营年统计。',
   '记录与特殊示例\n/上次四星\n/Ban最长\n/VS四星数 详细\n/团分 角色 花色（也支持 花色 团体 / 角色 团体 / 文字）\n/BFES\n/特殊限定 花色',
@@ -117,16 +118,7 @@ const sendHelp = async (event) => {
   }
 };
 
-const categoryHelp = new Map([
-  ['阶梯', '阶梯：四星、限定、分卡、报酬、P分、普分、奶卡、判卡、三星、二星、Banner、限Ban、百六限定、百六限Ban；带“数”的形式可省略“阶梯”，例如 /四星数。'],
-  ['记录', '记录：上次四星、上次限定、四星最长、四星最短、限定最长、限定最短、Ban最长、Ban最短；以上可省略“记录”前缀。'],
-  ['双人', '双人：各团同池、同池、同活'],
-  ['特殊', '特殊：VS上次四星、VS四星数、团分（支持 角色 团体 / 角色 花色 / 花色 团体 与 文字）、原V、CFES、BFES、特殊限定'],
-  ['配队', '配队：日挑、支援；例如 /日挑 ick、/支援 LN 总集篇 WL、/支援 VS 原V队。'],
-  ['歌曲', '歌曲：各团歌曲总览、书下 VS、书下 OC、书下 轮次（支持 歌名/团体/OC/VS/3D/2D 高亮）、Anvo、双人曲、3DMV、2DMV、翻唱专辑、愚人节曲。'],
-  ['活动', '活动：/活动详情 [编号或简称]、/本期纪录 [编号或简称] [分类]（如 231、桃3混、mfy6、志步3箱）、/查先例 <快捷项>；发送 /查先例 查看完整用法。'],
-]);
-const commandHelp = '使用 /阶梯、/记录、/双人、/特殊、/配队、/歌曲、/活动 查看子项；常见子项可直接输入，例如 /各团同池、/BFES、/上次四星、/活动详情、/本期纪录、/查先例。';
+const commandHelp = '使用 /阶梯、/记录、/双人、/特殊、/配队、/歌曲、/活动 查看子项，或任意指令后加 help（如 /节日 help）查看详细参数。';
 
 const handleMessageCommand = async (event) => {
   const message = typeof event.raw_message === 'string' ? event.raw_message.trim().replace(/\s+/g, ' ') : '';
@@ -202,6 +194,12 @@ const handleMessageCommand = async (event) => {
 
     if (categoryHelp.has(category)) {
       await sendMessage(event, categoryHelp.get(category));
+      return;
+    }
+
+    const detailHelp = getCommandHelp(category);
+    if (detailHelp) {
+      await sendMessage(event, detailHelp);
       return;
     }
 

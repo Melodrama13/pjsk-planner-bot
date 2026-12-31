@@ -619,7 +619,7 @@ export const configureBookRoundPanel = async (page, args = []) => {
 
 // ---------------- Generic Checkbox Helpers ----------------
 
-const optionAliases = new Map([['原v', '原V队'], ['稀有度', '星级']]);
+const optionAliases = new Map([['原v', '原V队'], ['稀有度', '星级'], ['发限wl', 'WL3'], ['不含发限wl', '不含WL3']]);
 export const getRequestedPanelOptions = args => [...new Set(args.map(arg => {
   const normalized = String(arg).toLowerCase();
   return optionAliases.get(normalized) || checkboxOptions.find(([token, terms, inverse]) =>
