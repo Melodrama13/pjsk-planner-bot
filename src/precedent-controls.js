@@ -316,14 +316,14 @@ export const PRECEDENT_FAMILY_HELP = new Map([
   ['达成', [
     '用法：/查先例 达成 [键=值 ...]',
     '项目=：花色四星(默认)、五色补齐、技能首张；卡片数量(四星/限定/分卡/报酬/P分/普分/奶卡/判卡/三星/二星/百六限定)；Banner次数(Ban/限Ban/百六限Ban/箱Ban/混Ban/箱限Ban/混限Ban/百六箱限Ban/百六混限Ban)；间隔纪录(四星间隔/限定间隔/Ban间隔/箱Ban间隔/混Ban间隔)。',
-    '通用键：范围=、角色=、数量=(MAX|MIN|整数)、花色=、技能=、结果=(全部|首次|最近)、条件=、取消=。',
+    '通用键：范围=、角色=、数量=(MAX|MIN|整数)、花色=、技能=、结果=(全部|首次|最近)、依据=(是|前N|1,2|全部|否)、条件=、取消=。',
     '间隔专属：纪录=(最长|最短)、单位=(天|期)、过程=(最高纪录|历史突破)。',
     '示例：/查先例 达成 项目=四星 范围=全OC 数量=MAX 条件=仅里程碑 结果=首次',
   ].join('\n')],
   ['连续', [
     '用法：/查先例 连续 [键=值 ...]（也兼容快捷写法 /查先例 连续 未出四星 LN MAX）',
     '项目=：出四星(默认)、未出四星、出报酬、未出报酬、出卡、同类型卡、同色、同技能、数量差距、双人同池、书下同V、同团Ban、花色缺席。',
-    '通用键：范围=、序列=(全部活动|本人箱活|本团箱活|本团非本人箱活|箱活|混活|百六卡池|个人四星|个人全卡)、角色=/角色一=、角色二=、箱主=/观察角色=、VS=、特征=(同色|同技能)、花色=、技能=、卡片=(不限|常驻|限定)、数量=、结果=、条件=、取消=。',
+    '通用键：范围=、序列=(全部活动|本人箱活|本团箱活|本团非本人箱活|箱活|混活|百六卡池|个人四星|个人全卡)、角色=/角色一=、角色二=、箱主=/观察角色=、VS=、特征=(同色|同技能)、花色=、技能=、卡片=(不限|常驻|限定)、数量=、结果=、依据=(是|前N|1,2|全部|否)、条件=、取消=。',
     '数量差距专属：指标=(四星|限定)、比较=(全体极差|个人落后)、角色=、持续=、差值条件=(至少|恰好)、差值=(≥3整数)。',
     '示例：/查先例 连续 项目=双人同池 序列=本团箱活 角色=天马司 角色二=凤笑梦 数量=MAX 条件=计入FES',
   ].join('\n')],
@@ -331,12 +331,12 @@ export const PRECEDENT_FAMILY_HELP = new Map([
     '用法：/查先例 期间 [键=值 ...]',
     '项目=：Banner(默认)、四星、三星、二星、报酬、同团四星、同团Ban、未出男装。',
     '周期键：周期=(月份|自然年|运营年|动态年|连续N期)、时段=(全部|YYYY|YYYY年|YYYY-MM|YYYY年M月|第N年|#活动编号|YYYY/M/D—YYYY/M/D)、期数=(整数)。',
-    '筛选键：范围=、角色=、覆盖=(按次数|每期都有)、活动=(不限|箱活|混活)、卡池=/卡片=(不限|常驻|限定)、限定分类=(不限|百三|百六)、技能=、次数条件=(恰好|至少|至多)、次数=/数量=、结果=、条件=、取消=。',
+    '筛选键：范围=、角色=、覆盖=(按次数|每期都有)、活动=(不限|箱活|混活)、卡池=/卡片=(不限|常驻|限定)、限定分类=(不限|百三|百六)、技能=、次数条件=(恰好|至少|至多)、次数=/数量=、结果=、依据=(是|前N|1,2|全部|否)、条件=、取消=。',
     '示例：/查先例 期间 项目=同团四星 范围=LN 覆盖=每期都有 周期=自然年 时段=2025 条件=计入FES',
   ].join('\n')],
   ['配置', [
     '用法：/查先例 配置 [键=值 ...]',
-    '基础键：UP数=(不限|MAX|MIN|整数)、活动=(不限|箱活|混活|联动)、卡池=(不限|常驻|限定)、结果=、条件=、取消=。',
+    '基础键：UP数=(不限|MAX|MIN|整数)、活动=(不限|箱活|混活|联动)、卡池=(不限|常驻|限定)、结果=、依据=(是|前N|1,2|全部|否)、条件=、取消=。',
     '卡片槽位：卡=无(清空为0张条件)，或 卡=/卡1=..卡10= 逗号分隔任意顺序：星级(四星/三星/二星/任意)、技能(分卡/非分卡/P分/普分/团分/奶卡/判卡/CFES血分/CFES判分/BFES/待定)、花色(绿草/蓝星/粉花/橙心/紫月)、附属组合(LN/MMJ/VBS/WS/NC/VS)。',
     '示例：/查先例 配置 UP数=3 活动=混活 卡池=限定 卡=四星,普分,紫月,LN 卡=四星,奶卡,蓝星 条件=计入FES',
   ].join('\n')],
@@ -345,6 +345,7 @@ export const PRECEDENT_FAMILY_HELP = new Map([
 export const PRECEDENT_HELP_TEXT = [
   '用法：/查先例 <快捷项> [参数] 或 /查先例 <达成|连续|期间|配置> [键=值 ...]（纯规则查询，无需 AI）：',
   ...PRECEDENT_SHORTCUTS.map(item => `- ${item.usage}`),
+  '通用展开依据：依据=是（默认前 2 条）、依据=前N、依据=1,2、依据=全部（>30 条时仅导出已展开的前 5 条）；快捷写法也可直接加 依据 / 全部展开依据。',
   '完整结构化模式（发送 /查先例 达成 help、/查先例 连续 help、/查先例 期间 help、/查先例 配置 help 查看详表）：',
   '- /查先例 达成 项目=四星 范围=全OC 数量=MAX 条件=仅里程碑 结果=首次',
   '- /查先例 连续 项目=数量差距 指标=四星 比较=全体极差 差值=3 持续=MAX',
@@ -530,6 +531,66 @@ const parseKvPairs = (tokens, family) => {
   return entries;
 };
 
+const DEFAULT_EVIDENCE_COUNT = 2;
+const MAX_EVIDENCE_COUNT = 30;
+const EVIDENCE_KEYS = new Set(['依据', '展开依据', '查看依据', 'evidence']);
+const isEvidenceKv = token => /^(?:依据|展开依据|查看依据|evidence)[=＝]/i.test(String(token ?? '').trim());
+
+export const parseEvidenceValue = (rawValue) => {
+  const raw = String(rawValue ?? '').trim();
+  const lower = raw.toLowerCase();
+  if (['否', '不展开', '关闭', '无', 'false', '0', 'off', 'no'].includes(lower)) {
+    return { mode: 'none' };
+  }
+  if (['是', '展开', '查看', '默认', 'true', 'on', 'yes'].includes(lower)) {
+    return { mode: 'count', count: DEFAULT_EVIDENCE_COUNT };
+  }
+  if (['全部', '全部展开', '全展开', 'all'].includes(lower)) {
+    return { mode: 'all' };
+  }
+  const firstN = raw.match(/^前([1-9]\d*)(?:条|项)?$/);
+  if (firstN) {
+    const count = Number(firstN[1]);
+    if (count >= 1 && count <= MAX_EVIDENCE_COUNT) {
+      return { mode: 'count', count };
+    }
+    throw new CommandParameterError(`参数错误：依据展开条数需在 1~${MAX_EVIDENCE_COUNT} 之间，或使用 全部。`);
+  }
+  if (/^[1-9]\d*(?:[,，、][1-9]\d*)*$/.test(raw)) {
+    const indices = [...new Set(raw.split(/[,，、]/).map(Number))].sort((a, b) => a - b);
+    if (indices.every(n => n >= 1 && n <= MAX_EVIDENCE_COUNT)) {
+      return { mode: 'indices', indices };
+    }
+    throw new CommandParameterError(`参数错误：依据序号需在 1~${MAX_EVIDENCE_COUNT} 之间，或使用 全部。`);
+  }
+  throw new CommandParameterError('参数错误：依据参数只支持 是（默认前2条）、前N、序号（如 1,2）、全部 或 否。');
+};
+
+const extractShortcutEvidence = (tokens) => {
+  const remaining = [];
+  let evidence = { mode: 'none' };
+  let seen = false;
+  for (const token of tokens) {
+    if (['依据', '展开依据', '查看依据'].includes(token)) {
+      if (seen) throw new CommandParameterError('参数错误：依据参数不能重复指定。');
+      evidence = { mode: 'count', count: DEFAULT_EVIDENCE_COUNT };
+      seen = true;
+    } else if (['全部展开依据', '展开全部依据', '全部依据', '依据全部'].includes(token)) {
+      if (seen) throw new CommandParameterError('参数错误：依据参数不能重复指定。');
+      evidence = { mode: 'all' };
+      seen = true;
+    } else if (isEvidenceKv(token)) {
+      if (seen) throw new CommandParameterError('参数错误：依据参数不能重复指定。');
+      const eqIndex = token.search(/[=＝]/);
+      evidence = parseEvidenceValue(token.slice(eqIndex + 1));
+      seen = true;
+    } else {
+      remaining.push(token);
+    }
+  }
+  return { remaining, evidence };
+};
+
 const parseOrderValue = (value) => {
   const mapped = ORDER_LABELS.get(String(value ?? '').trim().toLowerCase());
   if (!mapped) throw new CommandParameterError('参数错误：结果参数只支持 全部、首次、最近。');
@@ -562,6 +623,7 @@ const parseStructuredAchievement = (tokens) => {
   let unit = '';
   let intervalHistory = '';
   let order = 'all';
+  let evidence = { mode: 'none' };
   const advancedRules = [];
 
   for (const { key, keyLower, value, valueLower } of entries) {
@@ -597,6 +659,8 @@ const parseStructuredAchievement = (tokens) => {
       intervalHistory = INTERVAL_HISTORY.get(valueLower);
     } else if (key === '结果' || key === '排序' || keyLower === 'order') {
       order = parseOrderValue(value);
+    } else if (EVIDENCE_KEYS.has(keyLower)) {
+      evidence = parseEvidenceValue(value);
     } else if (['条件', '规则', '更多条件', '口径', '含', '开启'].includes(key)) {
       advancedRules.push(...parseRuleList(value, true));
     } else if (['取消', '排除', '不含', '关闭'].includes(key)) {
@@ -654,6 +718,7 @@ const parseStructuredAchievement = (tokens) => {
     thresholdFields,
     fields: [...primaryFields, ...preRuleFields, ...postRuleFields, ...thresholdFields],
     order,
+    evidence,
   };
 };
 
@@ -676,6 +741,7 @@ const parseStructuredSequence = (tokens) => {
   let gapOperator = '';
   let gapThreshold = '';
   let order = 'all';
+  let evidence = { mode: 'none' };
   const advancedRules = [];
 
   for (const { key, keyLower, value, valueLower } of entries) {
@@ -739,6 +805,8 @@ const parseStructuredSequence = (tokens) => {
       threshold = parsed;
     } else if (key === '结果' || key === '排序' || keyLower === 'order') {
       order = parseOrderValue(value);
+    } else if (EVIDENCE_KEYS.has(keyLower)) {
+      evidence = parseEvidenceValue(value);
     } else if (['条件', '规则', '更多条件', '口径', '含', '开启'].includes(key)) {
       advancedRules.push(...parseRuleList(value, true));
     } else if (['取消', '排除', '不含', '关闭'].includes(key)) {
@@ -774,6 +842,7 @@ const parseStructuredSequence = (tokens) => {
       thresholdFields,
       fields: [...primaryFields, ...preRuleFields, ...postRuleFields, ...thresholdFields],
       order,
+      evidence,
     };
   }
 
@@ -813,6 +882,7 @@ const parseStructuredSequence = (tokens) => {
     thresholdFields,
     fields: [...primaryFields, ...preRuleFields, ...postRuleFields, ...thresholdFields],
     order,
+    evidence,
   };
 };
 
@@ -876,6 +946,7 @@ const parseStructuredPeriod = (tokens) => {
   let operator = '';
   let threshold = '';
   let order = 'all';
+  let evidence = { mode: 'none' };
   const advancedRules = [];
 
   for (const { key, keyLower, value, valueLower } of entries) {
@@ -928,6 +999,8 @@ const parseStructuredPeriod = (tokens) => {
       threshold = parsed;
     } else if (key === '结果' || key === '排序' || keyLower === 'order') {
       order = parseOrderValue(value);
+    } else if (EVIDENCE_KEYS.has(keyLower)) {
+      evidence = parseEvidenceValue(value);
     } else if (['条件', '规则', '更多条件', '口径', '含', '开启'].includes(key)) {
       advancedRules.push(...parseRuleList(value, true));
     } else if (['取消', '排除', '不含', '关闭'].includes(key)) {
@@ -980,6 +1053,7 @@ const parseStructuredPeriod = (tokens) => {
     thresholdFields,
     fields: [...primaryFields, ...preRuleFields, ...postRuleFields, ...thresholdFields],
     order,
+    evidence,
   };
 };
 
@@ -989,6 +1063,7 @@ const parseStructuredPool = (tokens) => {
   let eventType = '';
   let gachaType = '';
   let order = 'all';
+  let evidence = { mode: 'none' };
   let clearCardSlots = false;
   const cardSlots = [];
   const indexedSlots = new Map();
@@ -1016,6 +1091,8 @@ const parseStructuredPool = (tokens) => {
       indexedSlots.set(Number(indexedCard[1]), parsePoolCardSlot(value));
     } else if (key === '结果' || key === '排序' || keyLower === 'order') {
       order = parseOrderValue(value);
+    } else if (EVIDENCE_KEYS.has(keyLower)) {
+      evidence = parseEvidenceValue(value);
     } else if (['条件', '规则', '更多条件', '口径', '含', '开启'].includes(key)) {
       advancedRules.push(...parseRuleList(value, true));
     } else if (['取消', '排除', '不含', '关闭'].includes(key)) {
@@ -1054,6 +1131,7 @@ const parseStructuredPool = (tokens) => {
     thresholdFields,
     fields: [...primaryFields, ...thresholdFields],
     order,
+    evidence,
   };
 };
 
@@ -1073,15 +1151,17 @@ export const parsePrecedentSearchArgs = (args = []) => {
   if (head === '达成') return parseStructuredAchievement(rest);
   if (head === '期间') return parseStructuredPeriod(rest);
   if (head === '配置') return parseStructuredPool(rest);
-  if (head === '连续' && rest.length >= 1 && rest.some(token => /[=＝]/.test(token))) {
+  if (head === '连续' && rest.length >= 1 && rest.some(token => /[=＝]/.test(token) && !isEvidenceKv(token))) {
     return parseStructuredSequence(rest);
   }
+
+  const { remaining: shortcutRest, evidence: shortcutEvidence } = extractShortcutEvidence(rest);
 
   if (head === '未出男装') {
     let periodKind = 'month';
     let periodLength = null;
     let periodValue = 'all';
-    for (const token of rest) {
+    for (const token of shortcutRest) {
       const rollingEvents = token.match(/^连续([1-9]\d*)期$/);
       if (PERIOD_KINDS.has(token)) {
         periodKind = PERIOD_KINDS.get(token);
@@ -1105,6 +1185,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
           : [{ ariaLabel: '统计时段', value: periodValue, matchLabel: periodValue !== 'all' }]),
       ],
       order: 'all',
+      evidence: shortcutEvidence,
     };
   }
 
@@ -1115,7 +1196,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
     let scope = '';
     let character = '';
     let intervalHistory = '';
-    for (const token of rest) {
+    for (const token of shortcutRest) {
       const lower = token.toLowerCase();
       if (INTERVAL_METRICS.has(lower)) project = INTERVAL_METRICS.get(lower);
       else if (token === '最长') direction = 'longest';
@@ -1139,6 +1220,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
         ...(intervalHistory ? [{ ariaLabel: '间隔历史', value: intervalHistory }] : []),
       ],
       order: 'all',
+      evidence: shortcutEvidence,
     };
   }
 
@@ -1147,7 +1229,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
     let character = '';
     let threshold = 'MAX';
     let order = 'all';
-    for (const token of rest) {
+    for (const token of shortcutRest) {
       const lower = token.toLowerCase();
       if (SCOPE_LABELS.has(lower)) scope = SCOPE_LABELS.get(lower);
       else if (resolveCharacterName(token)) character = resolveCharacterName(token);
@@ -1165,6 +1247,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
         { ariaLabel: '数量', value: threshold, matchNumericLabel: true },
       ],
       order,
+      evidence: shortcutEvidence,
     };
   }
 
@@ -1174,7 +1257,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
     let character = '';
     let threshold = 'MAX';
     let order = 'all';
-    for (const token of rest) {
+    for (const token of shortcutRest) {
       const lower = token.toLowerCase();
       if (ATTR_LABELS.has(lower)) attribute = ATTR_LABELS.get(lower);
       else if (SCOPE_LABELS.has(lower)) scope = SCOPE_LABELS.get(lower);
@@ -1194,6 +1277,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
         { ariaLabel: '花色', value: attribute },
       ],
       order,
+      evidence: shortcutEvidence,
     };
   }
 
@@ -1203,7 +1287,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
     let scope = '';
     let character = '';
     let order = 'all';
-    for (const token of rest) {
+    for (const token of shortcutRest) {
       const lower = token.toLowerCase();
       if (SKILL_ALIASES.has(lower)) skill = SKILL_ALIASES.get(lower);
       else if (ATTR_LABELS.has(lower)) attribute = ATTR_LABELS.get(lower);
@@ -1223,12 +1307,13 @@ export const parsePrecedentSearchArgs = (args = []) => {
         ...(skill ? [{ ariaLabel: '技能', value: skill }] : []),
       ],
       order,
+      evidence: shortcutEvidence,
     };
   }
 
   if (head === '连续' || SEQUENCE_SUBMETRICS.has(headLower)) {
-    const subToken = head === '连续' ? rest[0] : head;
-    const subArgs = head === '连续' ? rest.slice(1) : rest;
+    const subToken = head === '连续' ? shortcutRest[0] : head;
+    const subArgs = head === '连续' ? shortcutRest.slice(1) : shortcutRest;
     const sub = SEQUENCE_SUBMETRICS.get(String(subToken ?? '').toLowerCase());
     if (!sub) {
       throw new CommandParameterError(`参数错误：连续查询需要指定子项。用法：${PRECEDENT_SHORTCUTS[5].usage}`);
@@ -1262,6 +1347,7 @@ export const parsePrecedentSearchArgs = (args = []) => {
         ...(threshold ? [{ ariaLabel: sub.value === 'quantityGap' ? '持续期数' : '数量', value: threshold, matchNumericLabel: true }] : []),
       ],
       order,
+      evidence: shortcutEvidence,
     };
   }
 
@@ -1466,6 +1552,59 @@ const applyAdvancedRules = async (page, form, rules) => {
   }
 };
 
+const expandPrecedentEvidence = async (page, panel, evidence) => {
+  if (!evidence || evidence.mode === 'none') return;
+  let records = panel.locator('[data-precedent-section="matches"] .precedent-record');
+  let currentCount = await records.count();
+  if (!currentCount) {
+    records = panel.locator('.precedent-results .precedent-record');
+    currentCount = await records.count();
+  }
+  if (!currentCount) return;
+
+  const summaryText = await panel.locator('.precedent-search-toolbar-summary').first().textContent().catch(() => '') || '';
+  const totalMatch = summaryText.match(/共\s*(\d+)\s*项/);
+  const total = totalMatch ? Number(totalMatch[1]) : currentCount;
+
+  const needed = evidence.mode === 'count'
+    ? Math.min(evidence.count, total || evidence.count)
+    : evidence.mode === 'indices'
+      ? Math.min(Math.max(...evidence.indices), total || Math.max(...evidence.indices))
+      : (total > 0 && total <= MAX_EVIDENCE_COUNT ? total : currentCount);
+
+  const showMoreBtn = panel.locator('button.precedent-show-more').first();
+  for (let click = 0; click < 5 && currentCount < needed; click += 1) {
+    if (!(await showMoreBtn.isVisible().catch(() => false))) break;
+    await showMoreBtn.click();
+    await settleControls(page);
+    const nextCount = await records.count();
+    if (nextCount <= currentCount) break;
+    currentCount = nextCount;
+  }
+
+  const targetIndices = evidence.mode === 'count'
+    ? Array.from({ length: Math.min(evidence.count, currentCount) }, (_, i) => i)
+    : evidence.mode === 'indices'
+      ? evidence.indices.map(i => i - 1).filter(i => i >= 0 && i < currentCount)
+      : Array.from({ length: currentCount }, (_, i) => i);
+
+  let expanded = 0;
+  for (const idx of targetIndices) {
+    const details = records.nth(idx).locator('details.precedent-evidence').first();
+    if ((await details.count()) === 0) continue;
+    const isOpen = await details.evaluate(el => el.hasAttribute('open'));
+    if (!isOpen) {
+      // Click summary so Vue @toggle fires and mounts lazy v-if="evidenceOpen" children.
+      await details.locator(':scope > summary').first().click();
+      expanded += 1;
+    }
+  }
+  if (expanded > 0) {
+    await settleControls(page);
+    await page.waitForTimeout(200);
+  }
+};
+
 export const configurePrecedentSearchPanel = async (page, querySpec) => {
   const panel = page.locator('#history-precedent-panel');
   await panel.waitFor({ state: 'visible', timeout: 30_000 });
@@ -1540,6 +1679,9 @@ export const configurePrecedentSearchPanel = async (page, querySpec) => {
   const exportBtn = panel.locator('.precedent-export-btn').first();
   if (await exportBtn.isDisabled().catch(() => true)) {
     throw new CommandParameterError('当前查询条件下暂无匹配先例。');
+  }
+  if (querySpec.evidence?.mode && querySpec.evidence.mode !== 'none') {
+    await expandPrecedentEvidence(page, panel, querySpec.evidence);
   }
   return { shortcut: querySpec.shortcut };
 };

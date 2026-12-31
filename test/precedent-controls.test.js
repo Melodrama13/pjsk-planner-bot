@@ -291,3 +291,26 @@ test('family sub-helps return targeted usage text', () => {
     });
   }
 });
+
+test('evidence expansion parses default first-2, all, first-N, indices and shortcuts', () => {
+  assert.deepEqual(parsePrecedentSearchArgs(['达成', '项目=花色四星']).evidence, { mode: 'none' });
+  assert.deepEqual(parsePrecedentSearchArgs(['期间', '项目=未出男装', '依据=是']).evidence, { mode: 'count', count: 2 });
+  assert.deepEqual(parsePrecedentSearchArgs(['期间', '项目=未出男装', '依据=展开']).evidence, { mode: 'count', count: 2 });
+  assert.deepEqual(parsePrecedentSearchArgs(['期间', '项目=未出男装', '依据=全部']).evidence, { mode: 'all' });
+  assert.deepEqual(parsePrecedentSearchArgs(['期间', '项目=未出男装', '依据=全部展开']).evidence, { mode: 'all' });
+  assert.deepEqual(parsePrecedentSearchArgs(['达成', '项目=四星', '依据=前4']).evidence, { mode: 'count', count: 4 });
+  assert.deepEqual(parsePrecedentSearchArgs(['配置', '卡=四星', '依据=3,1,3']).evidence, { mode: 'indices', indices: [1, 3] });
+  assert.deepEqual(parsePrecedentSearchArgs(['连续', '项目=出四星', '依据=否']).evidence, { mode: 'none' });
+
+  // Shortcut mode
+  assert.deepEqual(parsePrecedentSearchArgs(['间隔纪录', '四星', '最长', '展开依据']).evidence, { mode: 'count', count: 2 });
+  assert.deepEqual(parsePrecedentSearchArgs(['未出男装', '月份', '全部展开依据']).evidence, { mode: 'all' });
+  const seqShortcut = parsePrecedentSearchArgs(['连续', '未出四星', 'LN', 'MAX', '依据=全部']);
+  assert.equal(seqShortcut.shortcut, '连续:noFour');
+  assert.deepEqual(seqShortcut.evidence, { mode: 'all' });
+
+  assert.throws(() => parsePrecedentSearchArgs(['达成', '项目=四星', '依据=99']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['达成', '项目=四星', '依据=前31']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['达成', '项目=四星', '依据=abc']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['未出男装', '依据', '全部展开依据']), { name: 'CommandParameterError' });
+});

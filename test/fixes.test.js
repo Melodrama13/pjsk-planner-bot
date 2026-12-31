@@ -101,6 +101,8 @@ test('parameter error messages never echo raw user input', () => {
       () => parsePrecedentSearchArgs(['配置', `卡=${s}`]),
       () => parsePrecedentSearchArgs(['配置', '卡=无', `卡=${s}`]),
       () => parsePrecedentSearchArgs(['配置', `${s}=1`]),
+      () => parsePrecedentSearchArgs(['达成', `依据=${s}`]),
+      () => parsePrecedentSearchArgs(['未出男装', `依据=${s}`]),
       () => parseExportScale(s),
       () => parseSinglePanelWidth(s),
       () => parseRenderTimeoutMs(s),
