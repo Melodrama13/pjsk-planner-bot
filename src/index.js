@@ -2,6 +2,7 @@ import 'dotenv/config';
 import WebSocket from 'ws';
 import { readFile, unlink } from 'node:fs/promises';
 import { createGroupSync } from './group-sync.js';
+import { extractIncomingCommandText } from './access.js';
 import { isKnownCommandNamespace } from './commands.js';
 import { categoryHelp, getCommandHelp } from './command-help.js';
 import { closePlannerRenderer, CommandParameterError, getRendererStatus, hasPanelCommand, isDynamicPanelCommand, renderPanelCommand, warmPlannerRenderer } from './renderer.js';
@@ -28,8 +29,10 @@ const maxConcurrentCommands = Number.isFinite(maxConcurrentRaw) && maxConcurrent
 const exitOnDisconnect = process.env.BOT_EXIT_ON_DISCONNECT === '1';
 let inFlightCommands = 0;
 
-const isIgnoredCommand = (event) => typeof event?.raw_message === 'string'
-  && ignoredCommands.has(event.raw_message.trim().split(/\s+/, 1)[0].toLowerCase());
+const isIgnoredCommand = (event) => {
+  const text = extractIncomingCommandText(event, { allowLeadingAt: accessPolicy.isRelayUser(event) });
+  return Boolean(text) && ignoredCommands.has(text.split(/\s+/, 1)[0].toLowerCase());
+};
 
 if (!accessToken) {
   console.error('Missing ONEBOT_ACCESS_TOKEN in .env.');
@@ -121,7 +124,7 @@ const sendHelp = async (event) => {
 const commandHelp = '使用 /阶梯、/记录、/双人、/特殊、/配队、/歌曲、/活动 查看子项，或任意指令后加 help（如 /节日 help）查看详细参数。';
 
 const handleMessageCommand = async (event) => {
-  const message = typeof event.raw_message === 'string' ? event.raw_message.trim().replace(/\s+/g, ' ') : '';
+  const message = extractIncomingCommandText(event, { allowLeadingAt: accessPolicy.isRelayUser(event) });
   if (!accessPolicy.canHandleMessage(event)) return;
   const category = message.startsWith('/') ? message.slice(1).trim() : '';
   const categoryRoot = category.split(/\s+/, 1)[0];
@@ -292,7 +295,7 @@ socket.on('message', (payload) => {
 
   if (isIgnoredCommand(event)) return;
   if (inFlightCommands >= maxConcurrentCommands) {
-    if (typeof event.raw_message === 'string' && event.raw_message.trim().startsWith('/')) {
+    if (extractIncomingCommandText(event, { allowLeadingAt: accessPolicy.isRelayUser(event) }).startsWith('/')) {
       console.warn(`Busy (${inFlightCommands}/${maxConcurrentCommands}): dropped a command.`);
     }
     return;

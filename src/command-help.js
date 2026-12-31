@@ -1,5 +1,5 @@
 import { getCommandPanel, getKnownCommandKeys } from './commands.js';
-import { PRECEDENT_HELP_TEXT } from './precedent-controls.js';
+import { PRECEDENT_FAMILY_HELP, PRECEDENT_HELP_TEXT } from './precedent-controls.js';
 
 export const categoryHelp = new Map([
   ['阶梯', '阶梯：四星、限定、分卡、报酬、P分、普分、奶卡、判卡、三星、二星、Banner、限Ban、百六限定、百六限Ban；带“数”的形式可省略“阶梯”，例如 /四星数。任意指令后加 help 可看该项详细参数。'],
@@ -142,6 +142,15 @@ export const getCommandHelp = (command) => {
 
   const rawBase = parts.slice(0, -1).join(' ');
   if (categoryHelp.has(rawBase)) return categoryHelp.get(rawBase);
+
+  const baseParts = rawBase.split(/\s+/).filter(Boolean);
+  if ((baseParts[0] === '查先例' || (baseParts[0] === '活动' && baseParts[1] === '先例'))) {
+    const familyToken = baseParts[0] === '查先例' ? baseParts[1] : baseParts[2];
+    const extraCount = baseParts[0] === '查先例' ? baseParts.length - 2 : baseParts.length - 3;
+    if (extraCount === 0 && PRECEDENT_FAMILY_HELP.has(familyToken)) {
+      return PRECEDENT_FAMILY_HELP.get(familyToken);
+    }
+  }
 
   const normalized = normalizeHelpBase(rawBase).toLowerCase();
   const matchedKey = getSortedKnownKeys().find((candidate) => {

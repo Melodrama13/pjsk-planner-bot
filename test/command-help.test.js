@@ -30,6 +30,11 @@ test('dynamic targets and trailing help resolve to panel help', () => {
   assert.equal(getCommandHelp('书下 轮次 LN help'), panelHelpById.get('panel-book-round-stats'));
   assert.equal(getCommandHelp('活动详情 help'), panelHelpById.get('history-event-details'));
   assert.equal(getCommandHelp('查先例 help'), panelHelpById.get('history-precedent-search'));
+  assert.ok(getCommandHelp('查先例 达成 help').includes('/查先例 达成'));
+  assert.ok(getCommandHelp('查先例 连续 help').includes('/查先例 连续'));
+  assert.ok(getCommandHelp('查先例 期间 help').includes('/查先例 期间'));
+  assert.ok(getCommandHelp('查先例 配置 help').includes('/查先例 配置'));
+  assert.ok(getCommandHelp('活动 先例 配置 帮助').includes('/查先例 配置'));
 
   assert.equal(getCommandHelp('节日'), null);
   assert.equal(getCommandHelp('未知指令 help'), null);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMessageAccessPolicy } from '../src/access.js';
+import { createMessageAccessPolicy, extractIncomingCommandText } from '../src/access.js';
 import { isKnownCommandNamespace } from '../src/commands.js';
 
 const groupEvent = (userId = 1, groupId = 10, role = 'member') => ({
@@ -87,4 +87,22 @@ test('only commands belonging to this bot claim the slash namespace', () => {
   assert.equal(isKnownCommandNamespace('其他机器人命令'), false);
   assert.equal(isKnownCommandNamespace('阶梯表'), false);
   assert.equal(isKnownCommandNamespace(''), false);
+});
+
+test('extractIncomingCommandText strips leading replies globally and leading ats only for relay bots', () => {
+  assert.equal(extractIncomingCommandText({ raw_message: '  /四星数   WL3  ' }), '/四星数 WL3');
+  assert.equal(extractIncomingCommandText({ raw_message: '[CQ:reply,id=123] /查先例 未出男装' }), '/查先例 未出男装');
+  assert.equal(extractIncomingCommandText({ raw_message: '[CQ:at,qq=10001] /查先例 未出男装' }), '[CQ:at,qq=10001] /查先例 未出男装');
+  assert.equal(
+    extractIncomingCommandText({ raw_message: '[CQ:reply,id=9][CQ:at,qq=10001] /查先例 期间 项目=同团四星' }, { allowLeadingAt: true }),
+    '/查先例 期间 项目=同团四星',
+  );
+  assert.equal(
+    extractIncomingCommandText({ raw_message: '你好 [CQ:at,qq=10001] /四星数' }, { allowLeadingAt: true }),
+    '你好 [CQ:at,qq=10001] /四星数',
+  );
+
+  const policy = createMessageAccessPolicy({ BOT_RELAY_USER_IDS: '20001, 20002' });
+  assert.equal(policy.isRelayUser(groupEvent(20001)), true);
+  assert.equal(policy.isRelayUser(groupEvent(99999)), false);
 });

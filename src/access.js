@@ -8,8 +8,19 @@ const normalizeMode = (value, supported, fallback) => {
   return supported.includes(mode) ? mode : fallback;
 };
 
+export const extractIncomingCommandText = (event, { allowLeadingAt = false } = {}) => {
+  if (typeof event?.raw_message !== 'string') return '';
+  let text = event.raw_message.trim();
+  const prefixPattern = allowLeadingAt
+    ? /^(?:\[CQ:(?:reply|at),[^\]]*\]\s*)+/i
+    : /^(?:\[CQ:reply,[^\]]*\]\s*)+/i;
+  text = text.replace(prefixPattern, '');
+  return text.trim().replace(/\s+/g, ' ');
+};
+
 export const createMessageAccessPolicy = (env = process.env) => {
   const adminUserIds = parseIdSet(env.BOT_ADMIN_USER_IDS);
+  const relayUserIds = parseIdSet(env.BOT_RELAY_USER_IDS);
   const allowedGroupIds = parseIdSet(env.BOT_ALLOWED_GROUP_IDS);
   const allowedPrivateUserIds = parseIdSet(env.BOT_ALLOWED_PRIVATE_USER_IDS);
   const debugGroupId = String(env.BOT_DEBUG_GROUP_ID || '').trim();
@@ -18,6 +29,7 @@ export const createMessageAccessPolicy = (env = process.env) => {
   const privateMode = normalizeMode(env.BOT_PRIVATE_MODE, ['disabled', 'admins', 'allowlist', 'all'], 'disabled');
 
   const isAdmin = (event) => adminUserIds.has(String(event?.user_id ?? ''));
+  const isRelayUser = (event) => relayUserIds.has(String(event?.user_id ?? ''));
   const isDebugGroup = (event) => event?.message_type === 'group'
     && Boolean(debugGroupId)
     && String(event?.group_id ?? '') === debugGroupId;
@@ -54,11 +66,13 @@ export const createMessageAccessPolicy = (env = process.env) => {
 
   return {
     adminUserIds,
+    relayUserIds,
     debugGroupId,
     debugMode,
     groupMode,
     privateMode,
     isAdmin,
+    isRelayUser,
     isDebugGroup,
     canHandleMessage,
     canRunDebugCommand,
