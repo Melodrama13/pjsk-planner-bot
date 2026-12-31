@@ -15,7 +15,7 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --check src/access.js && node --check src/commands.js && node --check src/command-help.js && node --check src/group-sync.js && node --check src/media-cache.js && node --check src/media-sync.js && node --check src/planner-controls.js && node --check src/precedent-controls.js && node --check src/export-download.js && node --check src/renderer.js && node --test test/*.test.js",
+    "check": "node --check src/index.js && node --check src/access.js && node --check src/commands.js && node --check src/command-help.js && node --check src/group-sync.js && node --check src/media-cache.js && node --check src/media-sync.js && node --check src/planner-controls.js && node --check src/precedent-controls.js && node --check src/export-download.js && node --check src/renderer.js && node --check src/result-cache.js && node --test test/*.test.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {
