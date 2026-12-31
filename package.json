@@ -1,0 +1,29 @@
+{
+  "name": "pjsk-planner-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./renderer": "./src/renderer.js",
+    "./commands": "./src/commands.js",
+    "./controls": "./src/planner-controls.js",
+    "./precedent-controls": "./src/precedent-controls.js",
+    "./media-cache": "./src/media-cache.js",
+    "./media-sync": "./src/media-sync.js",
+    "./group-sync": "./src/group-sync.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node --check src/index.js && node --check src/access.js && node --check src/commands.js && node --check src/group-sync.js && node --check src/media-cache.js && node --check src/media-sync.js && node --check src/planner-controls.js && node --check src/precedent-controls.js && node --check src/export-download.js && node --check src/renderer.js && node --test test/*.test.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "playwright": "^1.61.1",
+    "sharp": "^0.35.3",
+    "ws": "^8.18.3"
+  }
+}
