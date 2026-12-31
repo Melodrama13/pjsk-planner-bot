@@ -29,6 +29,7 @@ import {
   parsePrecedentSearchArgs,
 } from './precedent-controls.js';
 import { consumePlannerDownload } from './export-download.js';
+import { createResultCache, resultCacheConfig } from './result-cache.js';
 
 export { CommandParameterError };
 
@@ -185,6 +186,7 @@ const plannerBuildWatchers = new Map();
 
 const rendererStatus = {
   mode: 'single-panel',
+  resultCache: { enabled: false, hits: 0, stores: 0 },
   warmup: 'idle',
   buildId: '',
   scale: null,
@@ -1233,6 +1235,27 @@ const raceExportDownload = async (page, exportButton, {
   }
 };
 
+// JPEG 编码参数：默认 q94 + 4:4:4（与原来一致）。q90 + 4:2:0 体积约减半，QQ 首次上传明显更快。
+const jpegSettings = (options = {}, env = process.env) => {
+  const quality = Number.isFinite(options.jpegQuality) ? options.jpegQuality : Number.parseInt(env.PJSK_JPEG_QUALITY ?? '94', 10);
+  const chroma = String(options.jpegChroma ?? env.PJSK_JPEG_CHROMA ?? '4:4:4').trim() === '4:2:0' ? '4:2:0' : '4:4:4';
+  return {
+    quality: Number.isFinite(quality) ? Math.max(50, Math.min(100, quality)) : 94,
+    chromaSubsampling: chroma,
+    mozjpeg: options.jpegMozjpeg ?? String(env.PJSK_JPEG_MOZJPEG ?? '0').trim() === '1',
+  };
+};
+
+let resultCache;
+const getResultCache = () => {
+  if (resultCache === undefined) {
+    const config = resultCacheConfig();
+    resultCache = config ? createResultCache(config) : null;
+    rendererStatus.resultCache.enabled = Boolean(resultCache);
+  }
+  return resultCache;
+};
+
 export const renderPanelCommand = async (command, options = {}) => {
   const renderStartedAt = performance.now();
   const timings = {};
@@ -1248,7 +1271,8 @@ export const renderPanelCommand = async (command, options = {}) => {
   const baseUrl = String(options.plannerUrl ?? process.env.PJSK_PLANNER_URL ?? '').trim();
   if (!baseUrl) throw new Error('Missing PJSK_PLANNER_URL in .env.');
   const outputDir = resolve(options.outputDir || 'exports');
-  const jpegQuality = Number.isFinite(options.jpegQuality) ? Math.max(50, Math.min(100, options.jpegQuality)) : 94;
+  const jpeg = jpegSettings(options);
+  const safeCommand = String(command).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 80);
   const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(10_000, options.timeoutMs) : 95_000;
   const allowPartialCapture = options.allowPartialCapture === true || process.env.PJSK_ALLOW_PARTIAL_CAPTURE === '1';
 
@@ -1258,6 +1282,25 @@ export const renderPanelCommand = async (command, options = {}) => {
     getPlannerBuildId(baseUrl),
   ]);
   mark('runtimeAndVersion', stageStartedAt);
+
+  // 成品图缓存（PJSK_RESULT_CACHE=1）：命中就跳过整次渲染。
+  const cache = options.resultCache === false ? null : getResultCache();
+  const cacheKey = cache ? cache.keyFor({
+    command: String(command).trim().replace(/\s+/g, ' '),
+    panel: spec.panel, event: spec.event ?? null, cutoff: spec.cutoff ?? null,
+    scale: spec.scale ?? null, width: spec.width ?? null, renderTimeout: spec.renderTimeout ?? null,
+    buildId: plannerBuildId, dataVersion: rendererStatus.mediaSync?.version ?? null, jpeg,
+  }) : null;
+  if (cacheKey) {
+    await mkdir(outputDir, { recursive: true });
+    const cachedPath = resolve(outputDir, `${Date.now()}-${safeCommand}-cached.jpg`);
+    if (await cache.restore(cacheKey, cachedPath)) {
+      rendererStatus.resultCache.hits += 1;
+      timings.total = Math.round(performance.now() - renderStartedAt);
+      console.log(`[render] ${command}: result cache hit (${timings.total}ms)`);
+      return { outputPath: cachedPath, cached: true, panelId: spec.panel, scale: spec.scale ?? null, width: spec.width ?? null, timings };
+    }
+  }
 
   const releaseLock = await acquireRenderLock();
   let page = null;
@@ -1395,10 +1438,9 @@ export const renderPanelCommand = async (command, options = {}) => {
     });
     await consumePlannerDownload(download, async downloadPath => {
       const png = await readFile(downloadPath);
-      const safeCommand = command.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 80);
       await mkdir(outputDir, { recursive: true });
       outputPath = resolve(outputDir, `${Date.now()}-${safeCommand}.jpg`);
-      await sharp(png).jpeg({ quality: jpegQuality, chromaSubsampling: '4:4:4' }).toFile(outputPath);
+      await sharp(png).jpeg(jpeg).toFile(outputPath);
     });
     mark('exportAndEncode', stageStartedAt);
 
@@ -1425,6 +1467,14 @@ export const renderPanelCommand = async (command, options = {}) => {
       + `options ${timings.resolveAndOptions}ms, export ${timings.exportAndEncode}ms; `
       + (network.enabled ? `cache ${network.cacheHits}/${network.responses}, transfer ${Math.round(network.transferredBytes / 1024)}KiB)` : 'net stats off)'));
     completed = true;
+    if (cacheKey && !exportStatus?.partial) {
+      try {
+        await cache.store(cacheKey, outputPath);
+        rendererStatus.resultCache.stores += 1;
+      } catch (error) {
+        console.warn(`Result cache store failed: ${error.message}`);
+      }
+    }
     return { outputPath, panelId: panel.id, scale: spec.scale ?? null, width: spec.width ?? null, exportStatus, controls, timings, network };
   } catch (error) {
     if (!(error instanceof CommandParameterError)) {
