@@ -143,9 +143,22 @@ const PERIOD_METRICS = new Map([
   ['二星', 'two'], ['two', 'two'],
   ['报酬', 'reward'], ['reward', 'reward'],
   ['同团四星', 'unitFour'], ['unitfour', 'unitFour'],
+  ['sekaiv四星', 'vsUnitFour'], ['sekaiv', 'vsUnitFour'], ['团v四星', 'vsUnitFour'], ['团v', 'vsUnitFour'], ['附属团四星', 'vsUnitFour'], ['vsunitfour', 'vsUnitFour'],
   ['banner', 'banner'], ['ban', 'banner'], ['全活动banner', 'banner'], ['全活动ban', 'banner'],
   ['同团ban', 'unitBanner'], ['同团banner', 'unitBanner'], ['unitbanner', 'unitBanner'],
   ['未出男装', 'noMaleOutfit'], ['nomaleoutfit', 'noMaleOutfit'],
+]);
+
+const SHORTCUT_AFFILIATION_LABELS = new Map([
+  ['五团分别', ''], ['五团', ''], ['全五团', ''],
+  ['ln', 'ln'], ['mmj', 'mmj'], ['vbs', 'vbs'], ['ws', 'ws'], ['nc', 'nc'], ['25', 'nc'],
+  ['原v', 'vs'], ['原vs', 'vs'], ['原生vs', 'vs'], ['vs', 'vs'],
+]);
+
+const AFFILIATION_LABELS = new Map([
+  ...SHORTCUT_AFFILIATION_LABELS,
+  ['不限', ''], ['全部', ''], ['any', ''],
+  ['oc', ''], ['全oc', ''],
 ]);
 
 const SEQUENCE_SUBMETRICS = new Map([
@@ -310,6 +323,7 @@ export const PRECEDENT_SHORTCUTS = Object.freeze([
   { key: '花色四星', usage: '/查先例 花色四星 [绿草|蓝星|粉花|橙心|紫月|任意] [范围或角色] [MAX|MIN|数字] [全部|首次|最近]' },
   { key: '技能首张', usage: '/查先例 技能首张 [P分|普分|判卡|奶卡|团分] [花色] [范围或角色] [全部|首次|最近]' },
   { key: '连续', usage: '/查先例 连续 <四星|未出四星|报酬|未出报酬|同色|同技能|花色缺席|数量差距|书下VS> [范围或角色] [MAX|数字] [全部|首次|最近]' },
+  { key: 'sekaiv四星', usage: '/查先例 sekaiv四星 [五团分别|LN|MMJ|VBS|WS|NC|原V] [VS角色] [周期/时段] [活动/卡片/技能] [MAX|MIN|数字] [全部|首次|最近]' },
 ]);
 
 export const PRECEDENT_FAMILY_HELP = new Map([
@@ -329,10 +343,12 @@ export const PRECEDENT_FAMILY_HELP = new Map([
   ].join('\n')],
   ['期间', [
     '用法：/查先例 期间 [键=值 ...]',
-    '项目=：Banner(默认)、四星、三星、二星、报酬、同团四星、同团Ban、未出男装。',
+    '项目=：Banner(默认)、四星、三星、二星、报酬、同团四星、sekaiv四星、同团Ban、未出男装。',
     '周期键：周期=(月份|自然年|运营年|动态年|连续N期)、时段=(全部|YYYY|YYYY年|YYYY-MM|YYYY年M月|第N年|#活动编号|YYYY/M/D—YYYY/M/D)、期数=(整数)。',
     '筛选键：范围=、角色=、覆盖=(按次数|每期都有)、活动=(不限|箱活|混活)、卡池=/卡片=(不限|常驻|限定)、限定分类=(不限|百三|百六)、技能=、次数条件=(恰好|至少|至多)、次数=/数量=、结果=、依据=(是|前N|1,2|全部|否)、条件=、取消=。',
+    'sekaiv四星专属：附属团=(五团分别|LN|MMJ|VBS|WS|NC|原V)、虚拟歌手=(VS角色名或缩写)、张数=(MAX|MIN|非负整数)。',
     '示例：/查先例 期间 项目=同团四星 范围=LN 覆盖=每期都有 周期=自然年 时段=2025 条件=计入FES',
+    '示例：/查先例 期间 项目=sekaiv四星 附属团=WS 虚拟歌手=MEIKO 技能=团分 取消=新年计入下一年',
   ].join('\n')],
   ['配置', [
     '用法：/查先例 配置 [键=值 ...]',
@@ -938,6 +954,8 @@ const parseStructuredPeriod = (tokens) => {
   let rawPeriodValue = '';
   let scope = '';
   let character = '';
+  let affiliation = null;
+  let virtualSinger = null;
   let coverage = '';
   let eventType = '';
   let gachaType = '';
@@ -971,6 +989,21 @@ const parseStructuredPeriod = (tokens) => {
       rawPeriodValue = value;
     } else if (key === '范围' || keyLower === 'scope') {
       scope = parseScopeValue(value);
+    } else if (key === '附属团' || key === '附属组合' || keyLower === 'affiliation') {
+      if (!AFFILIATION_LABELS.has(valueLower)) {
+        throw new CommandParameterError('参数错误：附属团只支持 五团分别、LN、MMJ、VBS、WS、NC、原V。');
+      }
+      affiliation = AFFILIATION_LABELS.get(valueLower);
+    } else if (key === '虚拟歌手' || keyLower === 'vs') {
+      if (['', '不限', '任意', '全部', 'any'].includes(valueLower)) {
+        virtualSinger = '';
+      } else {
+        const resolved = resolveVsName(value);
+        if (!resolved) {
+          throw new CommandParameterError('参数错误：虚拟歌手无效，仅支持初音未来、镜音铃、镜音连、巡音流歌、MEIKO、KAITO。');
+        }
+        virtualSinger = resolved;
+      }
     } else if (key === '角色' || keyLower === 'character') {
       character = parsePersonValue(value, '角色');
     } else if (key === '覆盖' || key === '期间覆盖' || keyLower === 'coverage') {
@@ -993,7 +1026,7 @@ const parseStructuredPeriod = (tokens) => {
     } else if (['次数条件', '比较', 'operator'].includes(keyLower)) {
       if (!OPERATOR_LABELS.has(valueLower)) throw new CommandParameterError('参数错误：次数条件只支持 恰好、至少、至多。');
       operator = OPERATOR_LABELS.get(valueLower);
-    } else if (['次数', '数量', 'threshold'].includes(keyLower)) {
+    } else if (['次数', '数量', '张数', 'threshold'].includes(keyLower)) {
       const parsed = parseThresholdToken(value, { allowZero: true });
       if (parsed === null) throw new CommandParameterError('参数错误：次数/数量需为 MAX、MIN 或非负整数。');
       threshold = parsed;
@@ -1007,6 +1040,30 @@ const parseStructuredPeriod = (tokens) => {
       advancedRules.push(...parseRuleList(value, false));
     } else {
       throw new CommandParameterError(`参数错误：期间模式不支持该参数键。\n${PRECEDENT_FAMILY_HELP.get('期间')}`);
+    }
+  }
+
+  let resolvedSinger = '';
+  if (metric === 'vsUnitFour') {
+    if (scope) {
+      throw new CommandParameterError('参数错误：sekaiv四星项目请使用 附属团=（五团分别/LN/MMJ/VBS/WS/NC/原V），不支持 范围=。');
+    }
+    if (coverage) {
+      throw new CommandParameterError('参数错误：sekaiv四星项目不支持 覆盖= 参数。');
+    }
+    if (character && virtualSinger) {
+      throw new CommandParameterError('参数错误：虚拟歌手和角色参数不能同时指定。');
+    }
+    resolvedSinger = virtualSinger !== null ? virtualSinger : character;
+    if (resolvedSinger && !resolveVsName(resolvedSinger)) {
+      throw new CommandParameterError('参数错误：sekaiv四星项目的虚拟歌手仅支持初音未来、镜音铃、镜音连、巡音流歌、MEIKO、KAITO。');
+    }
+  } else {
+    if (affiliation !== null) {
+      throw new CommandParameterError('参数错误：附属团参数仅适用于 sekaiv四星 项目。');
+    }
+    if (virtualSinger !== null) {
+      throw new CommandParameterError('参数错误：虚拟歌手参数仅适用于 sekaiv四星 项目。');
     }
   }
 
@@ -1027,14 +1084,22 @@ const parseStructuredPeriod = (tokens) => {
     ...(eventType ? [{ ariaLabel: '活动类型', value: eventType }] : []),
     ...(gachaType ? [{ ariaLabel: isBanner ? '卡池类型' : '卡片类型', value: gachaType }] : []),
   ];
-  const preRuleFields = [
-    ...(scope ? [{ ariaLabel: '角色范围', value: scope }] : []),
-    ...(coverage ? [{ ariaLabel: '期间覆盖', value: coverage }] : []),
-    ...(character ? [{ ariaLabel: '角色', value: character }] : []),
-    ...(limitedKind ? [{ ariaLabel: '限定分类', value: limitedKind }] : []),
-    ...(skill ? [{ ariaLabel: '技能', value: skill }] : []),
-    ...(operator ? [{ ariaLabel: '次数条件', value: operator }] : []),
-  ];
+  const preRuleFields = metric === 'vsUnitFour'
+    ? [
+      ...(affiliation !== null ? [{ ariaLabel: '附属团', value: affiliation }] : []),
+      ...(resolvedSinger ? [{ ariaLabel: '虚拟歌手', value: resolvedSinger }] : []),
+      ...(limitedKind ? [{ ariaLabel: '限定分类', value: limitedKind }] : []),
+      ...(skill ? [{ ariaLabel: '技能', value: skill }] : []),
+      ...(operator ? [{ ariaLabel: '次数条件', value: operator }] : []),
+    ]
+    : [
+      ...(scope ? [{ ariaLabel: '角色范围', value: scope }] : []),
+      ...(coverage ? [{ ariaLabel: '期间覆盖', value: coverage }] : []),
+      ...(character ? [{ ariaLabel: '角色', value: character }] : []),
+      ...(limitedKind ? [{ ariaLabel: '限定分类', value: limitedKind }] : []),
+      ...(skill ? [{ ariaLabel: '技能', value: skill }] : []),
+      ...(operator ? [{ ariaLabel: '次数条件', value: operator }] : []),
+    ];
   // Apply 统计时段 after advancedRules so 统计非完整期间 / 新年计入下一年 update periodOptions first.
   const postRuleFields = periodKind !== 'events' && periodValue
     ? [{ ariaLabel: '统计时段', value: periodValue, matchLabel: periodValue !== 'all' }]
@@ -1153,6 +1218,111 @@ export const parsePrecedentSearchArgs = (args = []) => {
   if (head === '配置') return parseStructuredPool(rest);
   if (head === '连续' && rest.length >= 1 && rest.some(token => /[=＝]/.test(token) && !isEvidenceKv(token))) {
     return parseStructuredSequence(rest);
+  }
+
+  if (['sekaiv四星', 'sekaiv', '团v四星', '团v'].includes(headLower)) {
+    if (rest.length >= 1 && rest.some(token => /[=＝]/.test(token) && !isEvidenceKv(token))) {
+      return parseStructuredPeriod(['项目=sekaiv四星', ...rest]);
+    }
+    const { remaining: vsRest, evidence: vsEvidence } = extractShortcutEvidence(rest);
+    const usage = PRECEDENT_SHORTCUTS.find(item => item.key === 'sekaiv四星').usage;
+    let affiliation = null;
+    let vsSinger = '';
+    let periodKind = '';
+    let periodLength = '';
+    let periodValue = '';
+    let eventType = '';
+    let gachaType = '';
+    let limitedKind = '';
+    let skill = '';
+    let threshold = '';
+    let order = 'all';
+    const advancedRules = [];
+    for (const token of vsRest) {
+      const lower = token.toLowerCase();
+      const rollingEvents = token.match(/^连续([1-9]\d*)期$/);
+      if (rollingEvents) {
+        periodKind = 'events';
+        periodLength = rollingEvents[1];
+      } else if (PERIOD_KINDS.has(lower)) {
+        periodKind = PERIOD_KINDS.get(lower);
+      } else if (SHORTCUT_AFFILIATION_LABELS.has(lower)) {
+        affiliation = SHORTCUT_AFFILIATION_LABELS.get(lower);
+      } else if (resolveVsName(token)) {
+        vsSinger = resolveVsName(token);
+      } else if (['箱活', '混活'].includes(token)) {
+        eventType = EVENT_TYPE_LABELS.get(lower);
+      } else if (['常驻', '限定'].includes(token)) {
+        gachaType = GACHA_TYPE_LABELS.get(lower);
+      } else if (['百三', '百六'].includes(token)) {
+        limitedKind = LIMITED_KIND_LABELS.get(lower);
+        if (!gachaType) gachaType = 'limited';
+      } else if (PERIOD_SKILL_ALIASES.has(lower) && !['不限', '任意', 'any'].includes(lower)) {
+        skill = PERIOD_SKILL_ALIASES.get(lower);
+      } else if (token === '新年当年') {
+        advancedRules.push({ candidates: ['新年计入下一年'], checked: false });
+      } else if (token === '新年次年') {
+        advancedRules.push({ candidates: ['新年计入下一年'], checked: true });
+      } else if (ORDER_LABELS.has(lower)) {
+        order = ORDER_LABELS.get(lower);
+      } else if (!/^(?:全部|all)$/i.test(token)) {
+        let inferredKind = periodKind;
+        if (!inferredKind) {
+          if (/^#[1-9]\d*$/.test(token) || /^\d{4}[/-]\d{1,2}[/-]\d{1,2}\s*(?:—|–|~|-)\s*\d{4}[/-]\d{1,2}[/-]\d{1,2}$/.test(token)) {
+            inferredKind = 'rollingYear';
+          } else if (/^第[1-9]\d*年$/.test(token) || /^\d{4}运营年$/.test(token)) {
+            inferredKind = 'operating';
+          } else if (/^\d{4}(?:-|年)\d{1,2}月?$/.test(token)) {
+            inferredKind = 'month';
+          }
+        }
+        const parsedPeriod = parsePeriodValueToken(token, inferredKind);
+        if (parsedPeriod) {
+          periodKind = inferredKind;
+          periodValue = parsedPeriod;
+        } else {
+          const parsedThreshold = parseThresholdToken(token, { allowZero: true });
+          if (parsedThreshold !== null) {
+            threshold = parsedThreshold;
+          } else {
+            throw new CommandParameterError(`参数错误：sekaiv四星包含不支持的参数。用法：${usage}`);
+          }
+        }
+      } else {
+        throw new CommandParameterError(`参数错误：sekaiv四星包含不支持的参数。用法：${usage}`);
+      }
+    }
+    const primaryFields = [
+      { ariaLabel: '期间项目', value: 'vsUnitFour' },
+      ...(periodKind ? [{ ariaLabel: '统计周期', value: periodKind }] : []),
+      ...(periodKind === 'events' && periodLength ? [{ ariaLabel: '连续期数', inputValue: periodLength }] : []),
+      ...(eventType ? [{ ariaLabel: '活动类型', value: eventType }] : []),
+      ...(gachaType ? [{ ariaLabel: '卡片类型', value: gachaType }] : []),
+    ];
+    const preRuleFields = [
+      ...(affiliation !== null ? [{ ariaLabel: '附属团', value: affiliation }] : []),
+      ...(vsSinger ? [{ ariaLabel: '虚拟歌手', value: vsSinger }] : []),
+      ...(limitedKind ? [{ ariaLabel: '限定分类', value: limitedKind }] : []),
+      ...(skill ? [{ ariaLabel: '技能', value: skill }] : []),
+    ];
+    const postRuleFields = periodKind !== 'events' && periodValue
+      ? [{ ariaLabel: '统计时段', value: periodValue, matchLabel: periodValue !== 'all' }]
+      : [];
+    const thresholdFields = threshold
+      ? [{ ariaLabel: '数量', value: threshold, matchNumericLabel: true }]
+      : [];
+    return {
+      shortcut: 'sekaiv四星',
+      familyLabel: '期间',
+      primaryFields,
+      preRuleFields,
+      advancedRules,
+      postRuleFields,
+      thresholdFields,
+      fields: [...primaryFields, ...preRuleFields, ...postRuleFields, ...thresholdFields],
+      order,
+      evidence: vsEvidence,
+    };
   }
 
   const { remaining: shortcutRest, evidence: shortcutEvidence } = extractShortcutEvidence(rest);

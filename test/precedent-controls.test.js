@@ -314,3 +314,93 @@ test('evidence expansion parses default first-2, all, first-N, indices and short
   assert.throws(() => parsePrecedentSearchArgs(['达成', '项目=四星', '依据=abc']), { name: 'CommandParameterError' });
   assert.throws(() => parsePrecedentSearchArgs(['未出男装', '依据', '全部展开依据']), { name: 'CommandParameterError' });
 });
+
+test('sekaiv four-star period queries support structured and shortcut forms with strict validation', () => {
+  const structured = parsePrecedentSearchArgs([
+    '期间', '项目=sekaiv四星', '附属团=WS', '虚拟歌手=MEIKO', '技能=团分',
+    '卡片=限定', '限定分类=百六', '张数=2', '取消=新年计入下一年', '依据=是',
+  ]);
+  assert.equal(structured.shortcut, '期间:vsUnitFour');
+  assert.equal(structured.familyLabel, '期间');
+  assert.deepEqual(structured.primaryFields, [
+    { ariaLabel: '期间项目', value: 'vsUnitFour' },
+    { ariaLabel: '卡片类型', value: 'limited' },
+  ]);
+  assert.deepEqual(structured.preRuleFields, [
+    { ariaLabel: '附属团', value: 'ws' },
+    { ariaLabel: '虚拟歌手', value: 'MEIKO' },
+    { ariaLabel: '限定分类', value: 'six' },
+    { ariaLabel: '技能', value: 'unit_score' },
+  ]);
+  assert.deepEqual(structured.thresholdFields, [{ ariaLabel: '数量', value: '2', matchNumericLabel: true }]);
+  assert.deepEqual(structured.advancedRules, [{ candidates: ['新年计入下一年'], checked: false }]);
+  assert.deepEqual(structured.evidence, { mode: 'count', count: 2 });
+
+  const roleFallback = parsePrecedentSearchArgs(['期间', '项目=vsUnitFour', '附属团=原V', '角色=miku', '周期=自然年', '时段=2024']);
+  assert.deepEqual(roleFallback.preRuleFields, [
+    { ariaLabel: '附属团', value: 'vs' },
+    { ariaLabel: '虚拟歌手', value: '初音未来' },
+  ]);
+  assert.deepEqual(roleFallback.postRuleFields, [{ ariaLabel: '统计时段', value: '2024', matchLabel: true }]);
+
+  for (const alias of ['原v', '原V', '原生vs', '原生VS']) {
+    const parsed = parsePrecedentSearchArgs(['期间', '项目=sekaiv四星', `附属团=${alias}`]);
+    assert.deepEqual(parsed.preRuleFields, [{ ariaLabel: '附属团', value: 'vs' }]);
+  }
+
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=sekaiv四星', '范围=ws']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=sekaiv四星', '覆盖=每期都有']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=sekaiv四星', '虚拟歌手=神代类']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=sekaiv四星', '角色=神代类']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=sekaiv四星', '虚拟歌手=MEIKO', '角色=初音未来']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=四星', '附属团=ws']), { name: 'CommandParameterError' });
+  assert.throws(() => parsePrecedentSearchArgs(['期间', '项目=四星', '虚拟歌手=MEIKO']), { name: 'CommandParameterError' });
+
+  const wsShortcut = parsePrecedentSearchArgs(['sekaiv四星', 'WS', 'MEIKO', '团分', '新年当年', '依据']);
+  assert.equal(wsShortcut.shortcut, 'sekaiv四星');
+  assert.equal(wsShortcut.familyLabel, '期间');
+  assert.deepEqual(wsShortcut.primaryFields, [{ ariaLabel: '期间项目', value: 'vsUnitFour' }]);
+  assert.deepEqual(wsShortcut.preRuleFields, [
+    { ariaLabel: '附属团', value: 'ws' },
+    { ariaLabel: '虚拟歌手', value: 'MEIKO' },
+    { ariaLabel: '技能', value: 'unit_score' },
+  ]);
+  assert.deepEqual(wsShortcut.advancedRules, [{ candidates: ['新年计入下一年'], checked: false }]);
+  assert.deepEqual(wsShortcut.evidence, { mode: 'count', count: 2 });
+
+  const aliasShortcut = parsePrecedentSearchArgs(['团V四星', '原V', '2024', '百六', '连续3期']);
+  assert.deepEqual(aliasShortcut.primaryFields, [
+    { ariaLabel: '期间项目', value: 'vsUnitFour' },
+    { ariaLabel: '统计周期', value: 'events' },
+    { ariaLabel: '连续期数', inputValue: '3' },
+    { ariaLabel: '卡片类型', value: 'limited' },
+  ]);
+  assert.deepEqual(aliasShortcut.preRuleFields, [
+    { ariaLabel: '附属团', value: 'vs' },
+    { ariaLabel: '限定分类', value: 'six' },
+  ]);
+  assert.deepEqual(aliasShortcut.postRuleFields, []);
+
+  for (const alias of ['原v', '原V', '原生vs']) {
+    const parsed = parsePrecedentSearchArgs(['sekaiv四星', alias, 'MEIKO']);
+    assert.deepEqual(parsed.preRuleFields, [
+      { ariaLabel: '附属团', value: 'vs' },
+      { ariaLabel: '虚拟歌手', value: 'MEIKO' },
+    ]);
+  }
+
+  const kvForward = parsePrecedentSearchArgs(['sekaiv四星', '附属团=ws', '虚拟歌手=MEIKO', '张数=2']);
+  assert.equal(kvForward.shortcut, '期间:vsUnitFour');
+  assert.deepEqual(kvForward.preRuleFields, [
+    { ariaLabel: '附属团', value: 'ws' },
+    { ariaLabel: '虚拟歌手', value: 'MEIKO' },
+  ]);
+  assert.deepEqual(kvForward.thresholdFields, [{ ariaLabel: '数量', value: '2', matchNumericLabel: true }]);
+
+  const yearVsThreshold = parsePrecedentSearchArgs(['sekaiv四星', 'LN', '2024', '0', '最近']);
+  assert.deepEqual(yearVsThreshold.postRuleFields, [{ ariaLabel: '统计时段', value: '2024', matchLabel: true }]);
+  assert.deepEqual(yearVsThreshold.thresholdFields, [{ ariaLabel: '数量', value: '0', matchNumericLabel: true }]);
+  assert.equal(yearVsThreshold.order, 'latest');
+
+  assert.throws(() => parsePrecedentSearchArgs(['sekaiv四星', '神代类']), { name: 'CommandParameterError' });
+});
